@@ -1,0 +1,388 @@
+<!-- 加密货币K线组件 - 直接嵌入页面容器中 -->
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  /* ---- Dark Theme (default) ---- */
+  .crypto-widget { width:100%; height:330px; display:flex; flex-direction:column; border-radius:12px; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; box-sizing:border-box; margin-top:-18px; background:#0b0e11; color:#eaecef; transition:background .25s,color .25s; }
+  .crypto-widget *, .crypto-widget *::before, .crypto-widget *::after { box-sizing:border-box; }
+  .crypto-widget .cw-top-bar { display:flex; align-items:center; padding:6px 12px; gap:6px; background:#12161c; border-bottom:1px solid #1e2329; flex-shrink:0; overflow:hidden; transition:background .25s,border-color .25s; }
+  .crypto-widget .cw-coin-btn { flex-shrink:0; display:flex; align-items:center; gap:4px; padding:5px 10px; border:1px solid #2b3139; border-radius:6px; background:transparent; color:#848e9c; font-size:12px; font-weight:500; cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .crypto-widget .cw-coin-btn:hover { background:#1e2329; color:#eaecef; border-color:#3c4451; }
+  .crypto-widget .cw-coin-btn.active { background:rgba(240,185,11,.12); color:#f0b90b; border-color:rgba(240,185,11,.3); }
+  .crypto-widget .cw-coin-price { font-size:11px; font-variant-numeric:tabular-nums; }
+  .crypto-widget .cw-coin-price.up { color:#0ecb81; }
+  .crypto-widget .cw-coin-price.down { color:#f6465d; }
+  .crypto-widget .cw-price-header { display:flex; align-items:baseline; padding:4px 12px; gap:10px; flex-shrink:0; background:#0b0e11; transition:background .25s; }
+  .crypto-widget .cw-symbol { font-size:14px; font-weight:600; color:#eaecef; transition:color .25s; }
+  .crypto-widget .cw-current-price { font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .crypto-widget .cw-current-price.up { color:#0ecb81; }
+  .crypto-widget .cw-current-price.down { color:#f6465d; }
+  .crypto-widget .cw-change { font-size:12px; font-variant-numeric:tabular-nums; }
+  .crypto-widget .cw-change.up { color:#0ecb81; }
+  .crypto-widget .cw-change.down { color:#f6465d; }
+  .crypto-widget .cw-interval-bar { display:flex; padding:0 12px 4px; gap:2px; flex-shrink:0; background:#0b0e11; transition:background .25s; }
+  .crypto-widget .cw-interval-btn { padding:2px 8px; font-size:11px; color:#848e9c; background:transparent; border:none; border-radius:4px; cursor:pointer; transition:all .15s; }
+  .crypto-widget .cw-interval-btn:hover { color:#eaecef; }
+  .crypto-widget .cw-interval-btn.active { background:#1e2329; color:#f0b90b; }
+  .crypto-widget .cw-chart { flex:1; min-height:0; position:relative; }
+  .crypto-widget .cw-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(11,14,17,.8); color:#848e9c; font-size:13px; z-index:10; pointer-events:none; opacity:0; transition:opacity .2s; }
+  .crypto-widget .cw-loading.show { opacity:1; }
+  /* Promo banner */
+  .crypto-widget .cw-promo { flex-shrink:0; padding:6px 12px; font-size:12px; line-height:1.6; text-align:center; background:linear-gradient(90deg,#f0b90b 0%,#f8d12f 100%); color:#1e2329; font-weight:500; }
+  .crypto-widget .cw-promo a { color:#1e2329; text-decoration:underline; font-weight:700; }
+  /* Theme toggle */
+  .crypto-widget .cw-theme-btn { flex-shrink:0; margin-left:auto; padding:4px 8px; border:1px solid #2b3139; border-radius:6px; background:transparent; color:#848e9c; font-size:14px; cursor:pointer; transition:all .15s; line-height:1; }
+  .crypto-widget .cw-theme-btn:hover { background:#1e2329; color:#eaecef; border-color:#3c4451; }
+
+  /* ---- Light Theme ---- */
+  .crypto-widget.cw-light { background:#ffffff; color:#1e2329; }
+  .crypto-widget.cw-light .cw-top-bar { background:#f5f5f5; border-bottom-color:#e6e8ea; }
+  .crypto-widget.cw-light .cw-coin-btn { border-color:#e6e8ea; color:#707a8a; }
+  .crypto-widget.cw-light .cw-coin-btn:hover { background:#eaecef; color:#1e2329; border-color:#cfd2d6; }
+  .crypto-widget.cw-light .cw-coin-btn.active { background:rgba(240,185,11,.1); color:#c99400; border-color:rgba(240,185,11,.35); }
+  .crypto-widget.cw-light .cw-price-header { background:#ffffff; }
+  .crypto-widget.cw-light .cw-symbol { color:#1e2329; }
+  .crypto-widget.cw-light .cw-interval-bar { background:#ffffff; }
+  .crypto-widget.cw-light .cw-interval-btn { color:#707a8a; }
+  .crypto-widget.cw-light .cw-interval-btn:hover { color:#1e2329; }
+  .crypto-widget.cw-light .cw-interval-btn.active { background:#eaecef; color:#c99400; }
+  .crypto-widget.cw-light .cw-loading { background:rgba(255,255,255,.8); color:#707a8a; }
+  .crypto-widget.cw-light .cw-theme-btn { border-color:#e6e8ea; color:#707a8a; }
+  .crypto-widget.cw-light .cw-theme-btn:hover { background:#eaecef; color:#1e2329; border-color:#cfd2d6; }
+</style>
+
+<div class="crypto-widget cw-light" id="cryptoWidget">
+  <div class="cw-promo">❗️填写邀请码注册，最高减免<b style="color:red">40%</b>的交易手续费，一旦注册完成就不再会有永久减免的机会，注册时务必使用邀请码❗️</div>
+  <div class="cw-top-bar" id="cwTopBar"></div>
+  <div class="cw-price-header">
+    <span class="cw-symbol" id="cwSymbolLabel">BTC/USDT</span>
+    <span class="cw-current-price" id="cwCurrentPrice">--</span>
+    <span class="cw-change" id="cwPriceChange">--</span>
+  </div>
+  <div class="cw-interval-bar" id="cwIntervalBar"></div>
+  <div class="cw-chart" id="cwChartContainer">
+    <div class="cw-loading" id="cwLoadingOverlay">加载中…</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FALLBACK_SYMBOLS = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT','DOTUSDT','LINKUSDT'];
+  var STABLE_FILTER = ['USDCUSDT','BUSDUSDT','TUSDUSDT','DAIUSDT','FDUSDUSDT','USDPUSDT','EURUSDT','USTCUSDT'];
+
+  var INTERVALS = [
+    { key: '1m', label: '1分' },
+    { key: '5m', label: '5分' },
+    { key: '15m', label: '15分' },
+    { key: '1h', label: '1时' },
+    { key: '4h', label: '4时' },
+    { key: '1d', label: '日线' }
+  ];
+
+  var COINS = [];            // currently visible coins [{symbol, label}]
+  var allFetchedCoins = [];  // all fetched coins (up to 50)
+  var coinBtnMap = {};       // symbol -> button element
+
+  var currentSymbol = '';
+  var currentInterval = '1m';
+  var ws = null, priceWs = null, chart = null, candleSeries = null, volumeSeries = null;
+  var lastClose = null, openPrice = null;
+
+  var topBar = document.getElementById('cwTopBar');
+  var widget = document.getElementById('cryptoWidget');
+
+  /* ---- Theme toggle ---- */
+  var isDark = false;
+  var themeBtn = document.createElement('button');
+  themeBtn.className = 'cw-theme-btn';
+  themeBtn.title = '切换主题';
+  themeBtn.textContent = '☀️';
+  themeBtn.addEventListener('click', function () {
+    isDark = !isDark;
+    widget.classList.toggle('cw-light', !isDark);
+    themeBtn.textContent = isDark ? '🌙' : '☀️';
+    applyChartTheme();
+  });
+  topBar.appendChild(themeBtn);
+
+  var DARK_CHART = {
+    layout: { background: { color: '#0b0e11' }, textColor: '#848e9c' },
+    grid: { vertLines: { color: '#1e2329' }, horzLines: { color: '#1e2329' } },
+    rightPriceScale: { borderColor: '#1e2329' },
+    timeScale: { borderColor: '#1e2329' }
+  };
+  var LIGHT_CHART = {
+    layout: { background: { color: '#ffffff' }, textColor: '#707a8a' },
+    grid: { vertLines: { color: '#e6e8ea' }, horzLines: { color: '#e6e8ea' } },
+    rightPriceScale: { borderColor: '#e6e8ea' },
+    timeScale: { borderColor: '#e6e8ea' }
+  };
+
+  function applyChartTheme() {
+    if (!chart) return;
+    chart.applyOptions(isDark ? DARK_CHART : LIGHT_CHART);
+  }
+
+  /* ---- Fetch top coins by 24h quote volume ---- */
+  function fetchTopCoins() {
+    return fetch('https://api.binance.com/api/v3/ticker/24hr')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!Array.isArray(data)) throw new Error('bad data');
+        var usdt = data.filter(function (t) {
+          return t.symbol.endsWith('USDT') && STABLE_FILTER.indexOf(t.symbol) === -1;
+        });
+        usdt.sort(function (a, b) { return parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume); });
+        return usdt.slice(0, 50).map(function (t) {
+          return { symbol: t.symbol, label: t.symbol.replace('USDT', '') };
+        });
+      })
+      .catch(function () {
+        return FALLBACK_SYMBOLS.map(function (s) {
+          return { symbol: s, label: s.replace('USDT', '') };
+        });
+      });
+  }
+
+  /* ---- Build coin buttons (inserted before theme btn) ---- */
+  function buildCoinButtons(coins) {
+    // Remove old coin buttons
+    allFetchedCoins.forEach(function (c) {
+      if (coinBtnMap[c.symbol]) coinBtnMap[c.symbol].remove();
+    });
+    allFetchedCoins = coins;
+    coinBtnMap = {};
+
+    coins.forEach(function (coin) {
+      var btn = document.createElement('button');
+      btn.className = 'cw-coin-btn';
+      btn.setAttribute('data-symbol', coin.symbol);
+      btn.innerHTML = '<span>' + coin.label + '</span><span class="cw-coin-price" id="cwPrice-' + coin.symbol + '">--</span>';
+      btn.addEventListener('click', function () { switchCoin(coin.symbol); });
+      topBar.insertBefore(btn, themeBtn);
+      coinBtnMap[coin.symbol] = btn;
+    });
+  }
+
+  /* ---- Fit: show only coins that fit before theme btn ---- */
+  function fitCoinsToBar() {
+    // Show all for measurement
+    allFetchedCoins.forEach(function (c) {
+      if (coinBtnMap[c.symbol]) coinBtnMap[c.symbol].style.display = '';
+    });
+
+    var barWidth = topBar.clientWidth;
+    var cs = getComputedStyle(topBar);
+    var padL = parseFloat(cs.paddingLeft) || 0;
+    var padR = parseFloat(cs.paddingRight) || 0;
+    var gap = parseFloat(cs.gap) || 6;
+    var themeBtnW = themeBtn.offsetWidth;
+    var available = barWidth - padL - padR - themeBtnW - gap;
+
+    var used = 0;
+    var visible = [];
+
+    allFetchedCoins.forEach(function (coin, i) {
+      var btn = coinBtnMap[coin.symbol];
+      if (!btn) return;
+      var w = btn.offsetWidth;
+      var needed = w + (i > 0 ? gap : 0);
+      if (used + needed <= available) {
+        used += needed;
+        visible.push(coin);
+      } else {
+        btn.style.display = 'none';
+      }
+    });
+
+    COINS = visible;
+
+    // Ensure currentSymbol is still visible
+    if (!currentSymbol || !COINS.find(function (c) { return c.symbol === currentSymbol; })) {
+      if (COINS.length > 0) {
+        currentSymbol = COINS[0].symbol;
+      }
+    }
+    // Update active state
+    allFetchedCoins.forEach(function (c) {
+      if (coinBtnMap[c.symbol]) {
+        coinBtnMap[c.symbol].classList.toggle('active', c.symbol === currentSymbol);
+      }
+    });
+  }
+
+  /* ---- Build interval buttons ---- */
+  var intervalBar = document.getElementById('cwIntervalBar');
+  INTERVALS.forEach(function (iv) {
+    var btn = document.createElement('button');
+    btn.className = 'cw-interval-btn' + (iv.key === currentInterval ? ' active' : '');
+    btn.setAttribute('data-interval', iv.key);
+    btn.textContent = iv.label;
+    btn.addEventListener('click', function () { switchInterval(iv.key); });
+    intervalBar.appendChild(btn);
+  });
+
+  /* ---- Chart ---- */
+  var container = document.getElementById('cwChartContainer');
+
+  function createChart() {
+    if (chart) chart.remove();
+    var theme = isDark ? DARK_CHART : LIGHT_CHART;
+    chart = LightweightCharts.createChart(container, {
+      layout: theme.layout,
+      grid: theme.grid,
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      rightPriceScale: { borderColor: theme.rightPriceScale.borderColor },
+      timeScale: { borderColor: theme.timeScale.borderColor, timeVisible: true, secondsVisible: false },
+      handleScroll: true,
+      handleScale: true
+    });
+    candleSeries = chart.addCandlestickSeries({
+      upColor: '#0ecb81', downColor: '#f6465d',
+      borderUpColor: '#0ecb81', borderDownColor: '#f6465d',
+      wickUpColor: '#0ecb81', wickDownColor: '#f6465d'
+    });
+    volumeSeries = chart.addHistogramSeries({
+      priceFormat: { type: 'volume' }, priceScaleId: '',
+      scaleMargins: { top: 0.85, bottom: 0 }
+    });
+    chart.timeScale().fitContent();
+  }
+
+  function resizeChart() {
+    if (chart) chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+  }
+
+  function showLoading(v) { document.getElementById('cwLoadingOverlay').classList.toggle('show', v); }
+
+  function formatPrice(price) {
+    var p = parseFloat(price);
+    if (p >= 1000) return p.toFixed(2);
+    if (p >= 1) return p.toFixed(4);
+    return p.toFixed(6);
+  }
+
+  function loadHistory(symbol, interval) {
+    showLoading(true);
+    fetch('https://api.binance.com/api/v3/klines?symbol=' + symbol + '&interval=' + interval + '&limit=300')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!Array.isArray(data) || !data.length) { showLoading(false); return; }
+        var candles = [], volumes = [];
+        data.forEach(function (k) {
+          var t = k[0] / 1000, o = +k[1], h = +k[2], l = +k[3], c = +k[4], v = +k[5];
+          candles.push({ time: t, open: o, high: h, low: l, close: c });
+          volumes.push({ time: t, value: v, color: c >= o ? 'rgba(14,203,129,0.3)' : 'rgba(246,70,93,0.3)' });
+        });
+        openPrice = candles[0].close;
+        lastClose = candles[candles.length - 1].close;
+        candleSeries.setData(candles);
+        volumeSeries.setData(volumes);
+        chart.timeScale().fitContent();
+        updatePriceDisplay(lastClose);
+        showLoading(false);
+      }).catch(function () { showLoading(false); });
+  }
+
+  function connectKlineWs(symbol, interval) {
+    if (ws) { ws.close(); ws = null; }
+    ws = new WebSocket('wss://stream.binance.com:9443/ws/' + symbol.toLowerCase() + '@kline_' + interval);
+    ws.onmessage = function (evt) {
+      var msg = JSON.parse(evt.data);
+      if (!msg.k) return;
+      var k = msg.k, t = k.t / 1000, o = +k.o, h = +k.h, l = +k.l, c = +k.c, v = +k.v;
+      candleSeries.update({ time: t, open: o, high: h, low: l, close: c });
+      volumeSeries.update({ time: t, value: v, color: c >= o ? 'rgba(14,203,129,0.3)' : 'rgba(246,70,93,0.3)' });
+      lastClose = c;
+      updatePriceDisplay(c);
+    };
+  }
+
+  function connectPriceWs() {
+    if (priceWs) { priceWs.close(); priceWs = null; }
+    if (!COINS.length) return;
+    var streams = COINS.map(function (c) { return c.symbol.toLowerCase() + '@miniTicker'; }).join('/');
+    priceWs = new WebSocket('wss://stream.binance.com:9443/stream?streams=' + streams);
+    var prev = {};
+    priceWs.onmessage = function (evt) {
+      var msg = JSON.parse(evt.data);
+      if (!msg.data) return;
+      var d = msg.data, sym = d.s, price = +d.c;
+      var el = document.getElementById('cwPrice-' + sym);
+      if (!el) return;
+      el.textContent = formatPrice(price);
+      el.className = 'cw-coin-price ' + (price >= (prev[sym] || price) ? 'up' : 'down');
+      prev[sym] = price;
+    };
+  }
+
+  function updatePriceDisplay(price) {
+    var el = document.getElementById('cwCurrentPrice');
+    var chEl = document.getElementById('cwPriceChange');
+    var symEl = document.getElementById('cwSymbolLabel');
+    var coin = COINS.find(function (c) { return c.symbol === currentSymbol; });
+    if (!coin) coin = allFetchedCoins.find(function (c) { return c.symbol === currentSymbol; });
+    symEl.textContent = coin ? coin.label + '/USDT' : currentSymbol;
+    el.textContent = formatPrice(price);
+    if (openPrice && openPrice > 0) {
+      var diff = price - openPrice, pct = (diff / openPrice * 100).toFixed(2);
+      var sign = diff >= 0 ? '+' : '';
+      chEl.textContent = sign + formatPrice(diff) + ' (' + sign + pct + '%)';
+      var dir = diff >= 0 ? 'up' : 'down';
+      el.className = 'cw-current-price ' + dir;
+      chEl.className = 'cw-change ' + dir;
+    }
+  }
+
+  function switchCoin(symbol) {
+    if (symbol === currentSymbol) return;
+    currentSymbol = symbol;
+    allFetchedCoins.forEach(function (c) {
+      if (coinBtnMap[c.symbol]) coinBtnMap[c.symbol].classList.toggle('active', c.symbol === symbol);
+    });
+    loadHistory(symbol, currentInterval);
+    connectKlineWs(symbol, currentInterval);
+  }
+
+  function switchInterval(interval) {
+    if (interval === currentInterval) return;
+    currentInterval = interval;
+    document.querySelectorAll('.cw-interval-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-interval') === interval);
+    });
+    loadHistory(currentSymbol, interval);
+    connectKlineWs(currentSymbol, interval);
+  }
+
+  /* ---- Resize: re-fit coins and reconnect if list changed ---- */
+  var prevVisibleKeys = '';
+  function handleResize() {
+    resizeChart();
+    fitCoinsToBar();
+    var keys = COINS.map(function (c) { return c.symbol; }).join(',');
+    if (keys !== prevVisibleKeys) {
+      prevVisibleKeys = keys;
+      connectPriceWs();
+    }
+  }
+  window.addEventListener('resize', handleResize);
+
+  /* ---- Init ---- */
+  showLoading(true);
+  fetchTopCoins().then(function (coins) {
+    buildCoinButtons(coins);
+    fitCoinsToBar();
+    if (COINS.length > 0) {
+      currentSymbol = COINS[0].symbol;
+      coinBtnMap[currentSymbol].classList.add('active');
+      prevVisibleKeys = COINS.map(function (c) { return c.symbol; }).join(',');
+      createChart();
+      setTimeout(resizeChart, 50);
+      loadHistory(currentSymbol, currentInterval);
+      connectKlineWs(currentSymbol, currentInterval);
+      connectPriceWs();
+    }
+  });
+})();
+</script>
